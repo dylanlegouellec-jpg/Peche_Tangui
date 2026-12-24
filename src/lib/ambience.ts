@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { sunTimes } from './astro'
 
 /** Conditions affichées en ce moment (spot et heure choisis) : elles pilotent le fond animé. */
 export interface Ambience {
@@ -16,8 +17,11 @@ let state: Ambience = { wave: 0.6, waveDir: 270, period: 8, wind: 12, windDir: 2
 const listeners = new Set<() => void>()
 
 function phaseNow(): Ambience['phase'] {
-  const h = Number(new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' })) % 24
-  return h < 6 || h >= 22 ? 'night' : h < 9 ? 'dawn' : h >= 19 ? 'dusk' : 'day'
+  // Vrai lever et coucher du soleil dans le Morbihan, en attendant les prévisions
+  const now = Date.now() / 1000
+  const sun = sunTimes(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }), 47.6, -3.15)
+  if (!sun) return 'day'
+  return Math.abs(now - sun.sunrise) <= 3600 ? 'dawn' : Math.abs(now - sun.sunset) <= 3600 ? 'dusk' : now > sun.sunrise && now < sun.sunset ? 'day' : 'night'
 }
 
 export function setAmbience(p: Partial<Ambience>) {

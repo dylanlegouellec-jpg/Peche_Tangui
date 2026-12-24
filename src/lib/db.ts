@@ -5,6 +5,7 @@ export interface SettingsRow {
   key: string
   value: unknown
   updatedAt?: number
+  dirty?: 0 | 1
 }
 
 export const db = new Dexie('peche-tangui') as Dexie & {

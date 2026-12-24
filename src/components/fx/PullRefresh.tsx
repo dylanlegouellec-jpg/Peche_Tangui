@@ -12,6 +12,7 @@ export function PullRefresh({ scroller, onRefresh, enabled }: { scroller: RefObj
   const [pull, setPull] = useState(0)
   const [busy, setBusy] = useState(false)
   const start = useRef<number | null>(null)
+  const startX = useRef(0)
   const cur = useRef(0)
 
   useEffect(() => {
@@ -19,10 +20,13 @@ export function PullRefresh({ scroller, onRefresh, enabled }: { scroller: RefObj
     if (!el || !enabled) return
     const down = (e: TouchEvent) => {
       start.current = el.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null
+      startX.current = e.touches[0].clientX
     }
     const move = (e: TouchEvent) => {
       if (start.current == null) return
       const dy = e.touches[0].clientY - start.current
+      // Geste plutôt horizontal : c'est un changement d'onglet, pas une actualisation
+      if (!cur.current && Math.abs(e.touches[0].clientX - startX.current) > Math.max(10, Math.abs(dy))) return void (start.current = null)
       if (dy <= 0 || el.scrollTop > 0) return setPull((cur.current = 0))
       cur.current = Math.min(130, dy * 0.55)
       setPull(cur.current)

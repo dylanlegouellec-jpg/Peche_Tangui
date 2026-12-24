@@ -78,7 +78,15 @@ function OceanCanvas({ animate, dark }: { animate: boolean; dark: boolean }) {
     const streaks = Array.from({ length: 40 }, () => ({ x: Math.random(), y: rnd(0.05, 0.6), l: rnd(20, 60), s: rnd(0.6, 1.4) }))
     const drops = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(0.8, 1.3) }))
 
+    // Phase des vagues accumulée : quand la houle change, la mer accélère ou ralentit sans sauter
+    let phase = 0
+    let lastT = 0
+    // Personne ne touche l'écran depuis 20 s : on ralentit le dessin pour la batterie
+    let touched = performance.now()
+    const wake = () => void (touched = performance.now())
+    window.addEventListener('pointerdown', wake, { passive: true })
     const draw = (tms: number) => {
+      if (animate && tms - touched > 20_000 && tms - lastT < 90) return
       const a = getAmbience()
       const pal = PALETTES[dark ? 'dark' : 'light'][a.phase]
       const t = tms / 1000
@@ -133,6 +141,8 @@ function OceanCanvas({ animate, dark }: { animate: boolean; dark: boolean }) {
       const sx = Math.sin(rad((a.waveDir ?? 270) + 180)) >= 0 ? 1 : -1
       const amp = 3 + Math.min(a.wave, 4) * 7
       const speed = 0.6 + 6 / Math.max(4, a.period ?? 8)
+      phase += sx * speed * Math.min(0.2, Math.max(0, (tms - lastT) / 1000))
+      lastT = tms
       for (let layer = 0; layer < 4; layer++) {
         const base = horizon + layer * (h - horizon) * 0.22
         const k = (2 * Math.PI) / (w * (0.55 - layer * 0.08))
@@ -145,7 +155,7 @@ function OceanCanvas({ animate, dark }: { animate: boolean; dark: boolean }) {
         ctx.beginPath()
         ctx.moveTo(0, h)
         for (let x = 0; x <= w + 8; x += 8) {
-          const ph = k * x - sx * speed * t * (1 + layer * 0.35) + layer * 1.7
+          const ph = k * x - phase * (1 + layer * 0.35) + layer * 1.7
           ctx.lineTo(x, base + A * Math.sin(ph) + A * 0.35 * Math.sin(2.3 * ph + t * 0.7))
         }
         ctx.lineTo(w, h)
@@ -157,7 +167,7 @@ function OceanCanvas({ animate, dark }: { animate: boolean; dark: boolean }) {
           ctx.lineWidth = 1.5
           ctx.beginPath()
           for (let x = 0; x <= w + 8; x += 8) {
-            const ph = k * x - sx * speed * t * (1 + layer * 0.35) + layer * 1.7
+            const ph = k * x - phase * (1 + layer * 0.35) + layer * 1.7
             const y = base + A * Math.sin(ph) + A * 0.35 * Math.sin(2.3 * ph + t * 0.7)
             if (Math.sin(ph) < -0.6) ctx.lineTo(x, y)
             else ctx.moveTo(x, y)
@@ -190,6 +200,7 @@ function OceanCanvas({ animate, dark }: { animate: boolean; dark: boolean }) {
     window.addEventListener('resize', onResize)
     return () => {
       stop()
+      window.removeEventListener('pointerdown', wake)
       window.removeEventListener('resize', resize)
       window.removeEventListener('resize', onResize)
     }

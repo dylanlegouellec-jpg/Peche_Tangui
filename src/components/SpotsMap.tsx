@@ -205,7 +205,10 @@ export function SpotsMap({ spots, onOpen, onAdd, onMark, onEdit }: Props) {
   function locate() {
     setGpsError('')
     if (!navigator.geolocation) return setGpsError('GPS indisponible sur cet appareil')
-    if (tracking && lastFix.current) return void drawFix(lastFix.current, true) // déjà actif : on recentre
+    if (watchId.current != null) {
+      if (lastFix.current) void drawFix(lastFix.current, true) // déjà actif : on recentre
+      return
+    }
     let first = true
     watchId.current = navigator.geolocation.watchPosition(
       (p) => {

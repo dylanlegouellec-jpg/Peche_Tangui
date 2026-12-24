@@ -7,6 +7,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: '2026-12-24',
+    title: 'Grand entretien : fiabilité et rapidité',
+    items: [
+      'Serveur rapproché de la base de données (Europe) : connexion et synchro plus rapides',
+      'Taille et poids avec virgule (« 1,5 kg ») enfin enregistrés correctement ; une prise sans espèce est signalée',
+      'Sortie enregistrée tout de suite, même avec un réseau faible ; les conditions sont ajoutées ensuite',
+      'Glisser ou changer d’onglet pendant une saisie ne la fait plus perdre sans prévenir',
+      'Synchro plus sûre : rien n’est perdu en changeant de compte ou si l’heure du téléphone est fausse',
+      'Même score partout : écran du jour, « Où aller ? » et carnet utilisent les mêmes données',
+      'Vigilance Météo-France remise à jour au retour sur l’appli ; « Aujourd’hui » reste affiché jusqu’à minuit',
+      'Couleurs plus lisibles en thème clair, vrai papier dans le style Carnet de bord, impression du rapport réparée',
+    ],
+  },
+  {
     date: '2026-10-19',
     title: 'Quantité par prise, glisser entre onglets',
     items: [

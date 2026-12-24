@@ -1,9 +1,15 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './http.js'
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import pg from 'pg'
 
 let pool: pg.Pool | undefined
-export const db = () => (pool ??= new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, ssl: process.env.PGSSL === 'off' ? false : undefined }))
+export const db = () => {
+  if (pool) return pool
+  pool = new pg.Pool({ connectionString: process.env.DATABASE_URL?.replace(/sslmode=(require|prefer|verify-ca)/, 'sslmode=verify-full'), max: 3, ssl: process.env.PGSSL === 'off' ? false : undefined })
+  // Neon coupe les connexions inactives : sans écouteur, cette erreur ferait tomber la fonction
+  pool.on('error', (e) => console.error('Connexion à la base coupée :', e.message))
+  return pool
+}
 
 /**
  * Migrations de la base, appliquées une seule fois chacune (numéro gardé dans schema_version).
@@ -47,6 +53,10 @@ end $$;`,
 create index if not exists auth_failures_key on auth_failures (key, at);`,
   // 4 : version des jetons de connexion (l'augmenter déconnecte tous les appareils du compte)
   `alter table users add column if not exists token_version int not null default 0;`,
+  // 5 : une même photo peut exister dans deux comptes (sauvegarde restaurée ailleurs)
+  `alter table photos drop constraint if exists photos_pkey;
+alter table photos add primary key (user_id, uid);
+create index if not exists photos_trip on photos (user_id, trip_uid);`,
 ]
 
 /** Trop d'essais ratés récemment pour l'une de ces clés (adresse IP, e-mail) ? Fenêtre de 15 min. */
@@ -149,9 +159,18 @@ export async function guard(req: VercelRequest, res: VercelResponse, method: str
     res.status(405).json({ error: 'Méthode non autorisée' })
     return false
   }
-  if (needAuth && !(await authUser(req))) {
-    res.status(401).json({ error: 'Non connecté' })
-    return false
+  if (needAuth) {
+    let user = 0
+    try {
+      user = await authUser(req)
+    } catch (e) {
+      fail(res, e) // base injoignable : ce n'est pas une session expirée
+      return false
+    }
+    if (!user) {
+      res.status(401).json({ error: 'Non connecté' })
+      return false
+    }
   }
   return true
 }

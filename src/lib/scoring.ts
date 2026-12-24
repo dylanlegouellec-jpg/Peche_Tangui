@@ -181,6 +181,8 @@ export function bestWindows(series: HourScore[]): Window[] {
       const avg = (list[i].score + list[i + 1].score) / 2
       if (!best || avg > best.avg) best = { key, day: dayLabel(list[i].ts), start: list[i].ts, end: list[i + 1].ts + 3600, avg: Math.round(avg) }
     }
+    // Une seule heure restante (de 23 h à minuit) : c'est elle le créneau
+    if (!best && list.length) best = { key, day: dayLabel(list[0].ts), start: list[0].ts, end: list[0].ts + 3600, avg: list[0].score }
     if (best) result.push(best)
   }
   return result

@@ -4,6 +4,8 @@ export interface Spot {
   id?: number
   uid: string
   updatedAt: number
+  /** 1 = modifié ici, à envoyer au serveur ; 0 = déjà envoyé. */
+  dirty?: 0 | 1
   deleted?: boolean
   name: string
   lat: number
@@ -131,6 +133,7 @@ export interface Trip {
   id?: number
   uid: string
   updatedAt: number
+  dirty?: 0 | 1
   deleted?: boolean
   date: number // ms
   spotId: number

@@ -13,6 +13,7 @@ import { LookContext, useReducedMotion, useSystemDark, type LookState } from './
 import { loadSettings, seedSpots } from './lib/db'
 import { liveSpots } from './lib/store'
 import { getSyncState, startAutoSync, subscribeSync } from './lib/sync'
+import { isEditing } from './lib/editing'
 import { listFriends } from './lib/friends'
 import { DEFAULT_FX, DEFAULT_SETTINGS, type Mode, type Settings, type Spot } from './lib/types'
 import { JournalView } from './views/JournalView'
@@ -22,6 +23,15 @@ import { SpotsView } from './views/SpotsView'
 import { TodayView } from './views/TodayView'
 
 const ORDER: Tab[] = ['today', 'species', 'journal', 'spots', 'settings']
+
+const LOOK_KEY = 'peche-look'
+const readLook = (): Partial<Settings> => {
+  try {
+    return JSON.parse(localStorage.getItem(LOOK_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+}
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('today')
@@ -39,7 +49,7 @@ export default function App() {
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   const scrollRef = useRef<HTMLElement>(null)
   const [spots, setSpots] = useState<Spot[]>([])
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...readLook() }))
   const [spotId, setSpotId] = useState<number>()
   const [mode, setMode] = useState<Mode>()
   // Demandes d'amis en attente : pastille sur l'onglet Carnet (vérifié au lancement, au retour sur l'appli et toutes les 10 min)
@@ -89,6 +99,14 @@ export default function App() {
     }),
     [settings.look, settings.motion, settings.fx, settings.theme, reduce, systemDark],
   )
+  // Copie de l'apparence lisible dès le démarrage, avant l'ouverture de la base (sinon le style par défaut apparaît un instant)
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOOK_KEY, JSON.stringify({ theme: settings.theme, look: settings.look, motion: settings.motion, fx: settings.fx }))
+    } catch {
+      /* stockage indisponible */
+    }
+  }, [settings.theme, settings.look, settings.motion, settings.fx])
   useEffect(() => {
     const root = document.documentElement
     root.setAttribute('data-look', look.look)
@@ -103,6 +121,7 @@ export default function App() {
 
   const changeTab = (t: Tab) => {
     if (t === tab) return
+    if (isEditing() && !confirm('Tu as une saisie en cours : elle sera perdue. Changer d’onglet quand même ?')) return
     setDir(ORDER.indexOf(t) > ORDER.indexOf(tab) ? 'fwd' : 'back')
     setTab(t)
     scrollRef.current?.scrollTo({ top: 0 })
@@ -117,7 +136,7 @@ export default function App() {
     const el = scrollRef.current
     if (!el) return
     // Zones qui ont leur propre glissement horizontal
-    const own = '.days, .cam-row, .spark, .map, .leaflet-container, input, textarea, select, .sheet, .pick-list, .chips, .tide-chart, .no-swipe'
+    const own = 'form, .days, .cam-row, .spark, .map, .leaflet-container, input, textarea, select, .sheet, .pick-list, .chips, .tide-chart, .no-swipe'
     let sx = 0
     let sy = 0
     let axis: 'h' | 'v' | null = null

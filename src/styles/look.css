@@ -45,14 +45,15 @@ canvas.backdrop { width: 100vw; height: 100vh; display: block; }
 [data-look='glass'] .shell main button:not(.on):not(.primary):not(.grip):not(.back):not(.danger-link), [data-look='glass'] .sheet button:not(.on):not(.primary):not(.grip), [data-look='glass'] select, [data-look='glass'] input, [data-look='glass'] textarea { background: color-mix(in srgb, var(--card) 40%, transparent); border-color: var(--edge); }
 [data-look='glass'] .tabbar .pill { background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .15)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 14px rgba(0, 0, 0, .15); }
 [data-look='glass'][data-theme='dark'] .tabbar .pill { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .05)); }
+@media (prefers-color-scheme: dark) { [data-look='glass']:not([data-theme]) .tabbar .pill { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .05)); } }
 
 /* ============================ CARNET DE BORD ========================= */
-[data-look='logbook'] {
-  --bg: #efe6d0; --card: #fbf6e9; --line: #cdbf9e; --text: #2a2620; --muted: #6f6450; --accent: #9c3b1f; --good: #4f7a3a; --mid: #b8862b; --bad: #a33a2a;
+:root[data-look='logbook'] {
+  --bg: #efe6d0; --card: #fbf6e9; --line: #cdbf9e; --text: #2a2620; --muted: #6f6450; --accent: #9c3b1f; --good: #4f7a3a; --mid: #8a5f10; --bad: #a33a2a;
   color-scheme: light;
 }
-[data-look='logbook'][data-theme='dark'] { --bg: #18212b; --card: #212c37; --line: #3c4a57; --text: #efe4cc; --muted: #b3a68a; --accent: #d98b52; --good: #8fb86f; --mid: #e0b45a; --bad: #e07a63; color-scheme: dark; }
-@media (prefers-color-scheme: dark) { [data-look='logbook']:not([data-theme]) { --bg: #18212b; --card: #212c37; --line: #3c4a57; --text: #efe4cc; --muted: #b3a68a; --accent: #d98b52; --good: #8fb86f; --mid: #e0b45a; --bad: #e07a63; color-scheme: dark; } }
+:root[data-look='logbook'][data-theme='dark'] { --bg: #18212b; --card: #212c37; --line: #3c4a57; --text: #efe4cc; --muted: #b3a68a; --accent: #d98b52; --good: #8fb86f; --mid: #e0b45a; --bad: #e07a63; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root[data-look='logbook']:not([data-theme]) { --bg: #18212b; --card: #212c37; --line: #3c4a57; --text: #efe4cc; --muted: #b3a68a; --accent: #d98b52; --good: #8fb86f; --mid: #e0b45a; --bad: #e07a63; color-scheme: dark; } }
 [data-look='logbook'] body, [data-look='logbook'] button, [data-look='logbook'] input, [data-look='logbook'] select, [data-look='logbook'] textarea { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; }
 [data-look='logbook'] h1, [data-look='logbook'] h3 { font-variant: small-caps; letter-spacing: .04em; }
 .chart-bg {
@@ -133,7 +134,8 @@ canvas.backdrop { width: 100vw; height: 100vh; display: block; }
 .port .marks line { stroke: var(--muted); stroke-width: .6; }
 .port .water { fill: color-mix(in srgb, var(--accent) 45%, transparent); transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
 .port .water .surf { fill: color-mix(in srgb, var(--accent) 65%, transparent); }
-[data-motion='full'] .port .surf { animation: wave-x 3s linear infinite; }
+[data-motion='full'] .port .surf { animation: wave-port 3s linear infinite; }
+@keyframes wave-port { to { transform: translateX(40px); } }
 .port .boat { transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
 .port .boat path { fill: var(--card); stroke: var(--text); stroke-width: .8; }
 [data-motion='full'] .port .boat g { animation: bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
@@ -292,3 +294,9 @@ canvas.backdrop { width: 100vw; height: 100vh; display: block; }
 .subswap { animation: sub-in .38s cubic-bezier(.22, 1, .36, 1) backwards; }
 .subswap.from-right { --from: 40px; } .subswap.from-left { --from: -40px; }
 @keyframes sub-in { from { opacity: 0; transform: translateX(var(--from)); } }
+
+/* Impression du rapport : ni fond animé, ni en-tête, ni barre d'onglets */
+@media print {
+  .backdrop, .splash, .touchfx, .tabbar, .shell > header, .pull { display: none !important; }
+  .page, .subswap { animation: none !important; }
+}

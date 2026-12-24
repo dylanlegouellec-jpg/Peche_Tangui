@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './_lib/http.js'
 import { Blosc } from 'numcodecs'
 import * as zarr from 'zarrita'
 
@@ -196,6 +196,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!(lat > 36 && lat < 56 && lon > -19 && lon < 5)) return void res.status(400).json({ error: 'Position hors zone' })
   const settle = async <T,>(p: Promise<T>) => p.catch((e) => (console.error('CMEMS', e), null))
   const [phy, wav, bgc] = await Promise.all([settle(physics(lat, lon)), settle(waves(lat, lon)), settle(clarity(lat, lon))])
-  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=21600')
+  // Réponse incomplète (panne passagère) : on ne la garde pas en cache
+  res.setHeader('Cache-Control', phy && wav && bgc ? 'public, s-maxage=3600, stale-while-revalidate=21600' : 'public, s-maxage=60')
   res.json({ source: 'Copernicus Marine IBI', phy, wav, bgc })
 }

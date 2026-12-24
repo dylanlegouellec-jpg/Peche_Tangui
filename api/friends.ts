@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './_lib/http.js'
 import { db, ensureSchema, fail, guard, userOf } from './_lib/core.js'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -75,7 +75,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
            join users u on u.id = t.user_id
            left join app_settings s on s.user_id = u.id
            where not t.deleted and coalesce(t.data->>'private', 'false') <> 'true'
-           order by (t.data->>'date')::bigint desc limit 80`,
+           order by case when jsonb_typeof(t.data->'date') = 'number' then (t.data->>'date')::numeric end desc nulls last limit 80`,
           [me],
         )
       ).rows

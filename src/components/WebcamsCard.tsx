@@ -33,7 +33,7 @@ export function WebcamsCard({ lat, lon, mine = [], chosen, onChoose }: { lat: nu
   const picker = picking && onChoose && <WebcamPicker lat={lat} lon={lon} chosen={chosen} current={cams} onClose={() => setPicking(false)} onSave={(ids) => { onChoose(ids); setPicking(false) }} />
   const chooseBtn = onChoose && <button type="button" className="mini" onClick={() => setPicking(true)}>Choisir</button>
   // Webcams Windy toutes retirées : on laisse un accès pour en remettre
-  if (!cams.length && !mine.length) return chosen?.length === 0 && onChoose ? <div className="card row between"><span className="muted small">Webcams Windy masquées pour ce spot.</span>{chooseBtn}{picker}</div> : null
+  if (!cams.length && !mine.length) return chosen && onChoose ? <div className="card row between"><span className="muted small">{chosen.length ? 'Webcams choisies indisponibles pour le moment.' : 'Webcams Windy masquées pour ce spot.'}</span>{chooseBtn}{picker}</div> : null
   return (
     <>
     {mine.length > 0 && (
@@ -67,7 +67,9 @@ export function WebcamsCard({ lat, lon, mine = [], chosen, onChoose }: { lat: nu
 
 function MyCamTile({ cam, tick }: { cam: MyCam; tick: number }) {
   const k = camKind(cam.url)
-  const [broken, setBroken] = useState(false)
+  // Minute du dernier échec : on retente à la minute suivante
+  const [failedAt, setFailedAt] = useState<number | null>(null)
+  const broken = failedAt === tick
   if (k.kind === 'youtube')
     return (
       <div className="cam wide">
@@ -78,7 +80,7 @@ function MyCamTile({ cam, tick }: { cam: MyCam; tick: number }) {
   if (k.kind === 'image' && !broken)
     return (
       <a className="cam wide" href={cam.url} target="_blank" rel="noopener noreferrer">
-        <img src={`${k.src}${k.src.includes('?') ? '&' : '?'}_=${tick}`} alt={cam.name} referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+        <img src={`${k.src}${k.src.includes('?') ? '&' : '?'}_=${tick}`} alt={cam.name} referrerPolicy="no-referrer" onError={() => setFailedAt(tick)} />
         <span className="cam-t">{cam.name}</span>
         <span className="muted small">image rafraîchie chaque minute</span>
       </a>

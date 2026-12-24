@@ -71,6 +71,10 @@ export function TodayView({ spots, spotId, setSpotId, mode, setMode, windUnit, f
       if (currentSpot.current !== id) return
       setData((prev) => d ?? prev ?? null)
       setRefreshing(false)
+      if (!force) return
+      // Actualisation : la vigilance et Copernicus suivent aussi (Copernicus garde son cache de 30 min)
+      void fetchVigilance().then((v) => v.length && setVigilance(v))
+      void fetchCmems(spot.lat, spot.lon).then((c) => c && currentSpot.current === id && setCm(c))
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [spot?.id, spot?.lat, spot?.lon],
@@ -258,9 +262,9 @@ export function TodayView({ spots, spotId, setSpotId, mode, setMode, windUnit, f
           {data.offline && <p className="card warn">Mode hors ligne : prévisions du {new Date(data.forecast.fetchedAt).toLocaleString('fr-FR')}.</p>}
 
           <div className="days" role="tablist" aria-label="Jour">
-            {windows.map((w, i) => (
+            {windows.map((w) => (
               <button key={w.key} role="tab" aria-selected={w.key === activeDay} className={`day ${w.key === activeDay ? 'on' : ''} ${partial(w.key) ? 'partial' : ''}`} {...press} onClick={() => (pressed.current ? (pressed.current = false) : chooseDay(w.key))}>
-                <span className="dw">{i === 0 ? 'Auj.' : new Date(w.start * 1000).toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'Europe/Paris' }).replace('.', '')}</span>
+                <span className="dw">{w.key === todayKey ? 'Auj.' : new Date(w.start * 1000).toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'Europe/Paris' }).replace('.', '')}</span>
                 <span className="dn">{new Date(w.start * 1000).toLocaleDateString('fr-FR', { day: 'numeric', timeZone: 'Europe/Paris' })}</span>
                 <b className={tone(w.avg)}>{w.avg}</b>
               </button>
@@ -420,7 +424,7 @@ export function TodayView({ spots, spotId, setSpotId, mode, setMode, windUnit, f
             <h3>Prévisions sur {windows.length} jours</h3>
             <p className="muted small">Meilleur créneau de 2 h de chaque jour. Touche un jour pour le détailler.</p>
             {windows.map((w) => (
-              <div className={`win pick ${w.key === activeDay ? 'on' : ''}`} key={w.key} onClick={() => chooseDay(w.key)}>
+              <div className={`win pick ${w.key === activeDay ? 'on' : ''}`} key={w.key} role="button" tabIndex={0} onClick={() => chooseDay(w.key)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), chooseDay(w.key))}>
                 <span className="cap">{w.day}</span>
                 <span>
                   {hhmm(w.start)} – {hhmm(w.end)}

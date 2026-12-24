@@ -4,9 +4,9 @@
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme]) { --bg: #eef5fa; --card: #fff; --line: #c9dbe8; --text: #12304a; --muted: #5a7a94; color-scheme: light; }
+  :root:not([data-theme]) { --bg: #eef5fa; --card: #fff; --line: #c9dbe8; --text: #12304a; --muted: #4f6e87; --good: #178552; --mid: #a35f00; --bad: #cc3b38; color-scheme: light; }
 }
-:root[data-theme='light'] { --bg: #eef5fa; --card: #fff; --line: #c9dbe8; --text: #12304a; --muted: #5a7a94; color-scheme: light; }
+:root[data-theme='light'] { --bg: #eef5fa; --card: #fff; --line: #c9dbe8; --text: #12304a; --muted: #4f6e87; --good: #178552; --mid: #a35f00; --bad: #cc3b38; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
 .app { max-width: 640px; margin: 0 auto; padding: 0 16px 130px; }

@@ -1,9 +1,8 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useMemo, useState } from 'react'
-import { findTides, loadForecast } from '../lib/forecast'
+import { tripSnapshot } from '../lib/plan'
 import { shrinkPhoto } from '../lib/photo'
-import { scoreSeries } from '../lib/scoring'
-import { addTrip, exportBackup, liveTrips, photoBlobs, removeTrip, setTripPrivate } from '../lib/store'
+import { addTrip, exportBackup, liveTrips, photoBlobs, removeTrip, setTripPrivate, setTripSnapshot } from '../lib/store'
 import { FriendsView } from './FriendsView'
 import { celebrate } from '../components/fx/Celebrate'
 import { openPhoto } from '../components/fx/Lightbox'
@@ -133,11 +132,23 @@ export function JournalView({ spots, mode: defaultMode, settings, onRequests }: 
   )
 }
 
+/** Prise en cours de saisie : taille et poids restent du texte tel que tapé (« 1,5 ») et ne sont convertis qu'à l'enregistrement. */
+interface CatchDraft {
+  species: string
+  count?: number
+  size: string
+  weight: string
+}
+const num = (s: string) => {
+  const n = Number(s.trim().replace(',', '.'))
+  return s.trim() && Number.isFinite(n) && n > 0 ? n : undefined
+}
+
 function TripForm({ spots, defaultMode, onDone }: { spots: Spot[]; defaultMode: Mode; onDone: () => void }) {
   const [spotId, setSpotId] = useState(spots[0]?.id)
   const [mode, setMode] = useState<Mode>(defaultMode)
   const [date, setDate] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16))
-  const [catches, setCatches] = useState<CatchItem[]>([])
+  const [catches, setCatches] = useState<CatchDraft[]>([])
   const [photos, setPhotos] = useState<Blob[]>([])
   const [notes, setNotes] = useState('')
   const [hidden, setHidden] = useState(false)
@@ -145,7 +156,7 @@ function TripForm({ spots, defaultMode, onDone }: { spots: Spot[]; defaultMode: 
   const [error, setError] = useState('')
   useEditing()
 
-  const patch = (i: number, p: Partial<CatchItem>) => setCatches((c) => c.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  const patch = (i: number, p: Partial<CatchDraft>) => setCatches((c) => c.map((x, j) => (j === i ? { ...x, ...p } : x)))
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -154,24 +165,19 @@ function TripForm({ spots, defaultMode, onDone }: { spots: Spot[]; defaultMode: 
     const ts = new Date(date).getTime()
     if (!date || Number.isNaN(ts)) return setError('Indique la date et l’heure de la sortie.')
     setError('')
+    // Une prise sans espèce ne doit pas disparaître sans prévenir
+    if (catches.some((c) => !c.species.trim() && (qty(c) > 1 || c.size || c.weight))) return setError('Indique l’espèce de chaque prise (ou retire la ligne avec ✕).')
+    const bad = catches.find((c) => (c.size && !num(c.size)) || (c.weight && !num(c.weight)))
+    if (bad) return setError(`Taille ou poids illisible pour « ${bad.species} » : écris par exemple 42,5.`)
     setBusy(true)
-    let snapshot: Trip['snapshot']
-    const res = await loadForecast(spot)
-    if (res) {
-      const sec = ts / 1000
-      const f = res.forecast
-      const h = f.hours.find((x) => Math.abs(x.ts - sec) <= 1800)
-      if (h) {
-        const sc = scoreSeries(f, findTides(f.hours), mode, 0).find((s) => s.ts === h.ts)
-        snapshot = { airTemp: h.temp ?? null, wind: h.wind, wave: h.wave, seaTemp: h.seaTemp, pressure: h.pressure, score: sc?.score ?? null }
-      }
-    }
     // Record : plus grande taille jamais notée pour cette espèce
-    const kept = catches.filter((c) => c.species)
+    const kept: CatchItem[] = catches.filter((c) => c.species.trim()).map((c) => ({ species: c.species.trim(), count: qty(c) > 1 ? qty(c) : undefined, sizeCm: num(c.size), weightKg: num(c.weight) }))
     const previous = await liveTrips()
     const record = kept.find((c) => c.sizeCm && previous.every((t) => t.catches.every((o) => o.species.trim().toLowerCase() !== c.species.trim().toLowerCase() || (o.sizeCm ?? 0) < c.sizeCm!)) && previous.some((t) => t.catches.some((o) => o.species.trim().toLowerCase() === c.species.trim().toLowerCase())))
     try {
-      await addTrip({ date: ts, spot, mode, notes: notes.trim() || undefined, catches: kept, photos, snapshot, private: hidden })
+      // Enregistrée tout de suite ; les conditions du moment sont ajoutées ensuite (le réseau peut être lent au bord de l'eau)
+      const uid = await addTrip({ date: ts, spot, mode, notes: notes.trim() || undefined, catches: kept, photos, private: hidden })
+      void tripSnapshot(spot, mode, ts, spots).then((s) => s && setTripSnapshot(uid, s), (e) => console.warn('Conditions non ajoutées à la sortie :', e))
     } catch (err) {
       setBusy(false)
       return setError(`Enregistrement impossible : ${err instanceof Error && /quota/i.test(err.name + err.message) ? 'le téléphone n’a plus de place pour l’appli' : err instanceof Error ? err.message : 'erreur inconnue'}.`)
@@ -202,15 +208,15 @@ function TripForm({ spots, defaultMode, onDone }: { spots: Spot[]; defaultMode: 
           <div className="row">
           <div className="stepper" role="group" aria-label="Nombre de prises">
             <button type="button" onClick={() => patch(i, { count: Math.max(1, qty(c) - 1) })} disabled={qty(c) <= 1} aria-label="Une de moins">−</button>
-            <input inputMode="numeric" value={qty(c)} onChange={(e) => patch(i, { count: Math.max(1, Math.min(999, Number(e.target.value.replace(/\D/g, '')) || 1)) })} aria-label="Nombre" />
+            <input inputMode="numeric" value={qty(c)} onFocus={(e) => e.target.select()} onChange={(e) => patch(i, { count: Math.max(1, Math.min(999, Number(e.target.value.replace(/\D/g, '')) || 1)) })} aria-label="Nombre" />
             <button type="button" onClick={() => patch(i, { count: Math.min(999, qty(c) + 1) })} aria-label="Une de plus">+</button>
           </div>
-          <input className="num" placeholder={qty(c) > 1 ? 'cm max' : 'cm'} inputMode="decimal" value={c.sizeCm ?? ''} onChange={(e) => patch(i, { sizeCm: Number(e.target.value) || undefined })} />
-          <input className="num" placeholder={qty(c) > 1 ? 'kg total' : 'kg'} inputMode="decimal" value={c.weightKg ?? ''} onChange={(e) => patch(i, { weightKg: Number(e.target.value.replace(',', '.')) || undefined })} />
+          <input className="num" placeholder={qty(c) > 1 ? 'cm max' : 'cm'} inputMode="decimal" value={c.size} onChange={(e) => patch(i, { size: e.target.value })} />
+          <input className="num" placeholder={qty(c) > 1 ? 'kg total' : 'kg'} inputMode="decimal" value={c.weight} onChange={(e) => patch(i, { weight: e.target.value })} />
           </div>
         </div>
       ))}
-      <button type="button" onClick={() => setCatches([...catches, { species: '' }])}>+ Ajouter une prise</button>
+      <button type="button" onClick={() => setCatches([...catches, { species: '', size: '', weight: '' }])}>+ Ajouter une prise</button>
       <label className="filebtn">
         📷 {photos.length ? `${photos.length} photo${photos.length > 1 ? 's' : ''} · ajouter` : 'Ajouter des photos'}
         <input type="file" accept="image/*" multiple hidden onChange={async (e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; const done = await Promise.allSettled(files.map((f) => shrinkPhoto(f))); const ok = done.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])); if (ok.length < files.length) setError(`${files.length - ok.length} photo(s) illisible(s) : format non pris en charge par ce navigateur.`); setPhotos((cur) => [...cur, ...ok]) }} />

@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './_lib/http.js'
 import { randomBytes } from 'node:crypto'
 import { authUser, checkPassword, clientIp, db, ensureSchema, fail, guard, hashCode, hashPassword, recordFailure, signToken, tooManyFailures } from './_lib/core.js'
 

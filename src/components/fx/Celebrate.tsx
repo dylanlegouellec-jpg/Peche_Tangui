@@ -24,7 +24,7 @@ export function Celebrations() {
     const t = setTimeout(() => setParty(null), party.kind === 'record' ? 2600 : 1800)
     return () => clearTimeout(t)
   }, [party])
-  if (!party || motion === 'off' || !fx.celebrate) return null
+  if (!party || motion !== 'full' || !fx.celebrate) return null
   return (
     <div className={`celebrate ${party.kind} ${look}`} key={party.id} aria-live="polite">
       {party.kind === 'record' && <div className="bubbles">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 90}ms`, ['--s' as string]: `${8 + ((i * 7) % 18)}px` }} />)}</div>}

@@ -1,5 +1,13 @@
+import { useRef } from 'react'
 import { compass } from '../../lib/exposure'
 import { useLook } from '../../lib/look'
+
+/** Angle continu : de 350° à 10°, la flèche avance de 20° au lieu de faire le tour à l'envers. */
+function useShortest(deg: number | null) {
+  const last = useRef(deg ?? 0)
+  if (deg != null) last.current += ((((deg - last.current) % 360) + 540) % 360) - 180
+  return deg == null ? null : last.current
+}
 
 /**
  * Boussole : flèche du vent (vers où il souffle) et flèche de la houle, qui pivotent avec un effet ressort ;
@@ -7,8 +15,8 @@ import { useLook } from '../../lib/look'
  */
 export function Compass({ windDir, wind, waveDir, wave, facing, label }: { windDir?: number | null; wind?: number | null; waveDir?: number | null; wave?: number | null; facing?: number; label: string }) {
   const { motion } = useLook()
-  const windTo = windDir != null ? windDir + 180 : null
-  const waveTo = waveDir != null ? waveDir + 180 : null
+  const windTo = useShortest(windDir != null ? windDir + 180 : null)
+  const waveTo = useShortest(waveDir != null ? waveDir + 180 : null)
   const speed = Math.max(0.6, 3.2 - (wind ?? 0) / 15) // s par passage : plus de vent = plus rapide
   return (
     <div className={`compass ${motion === 'full' ? 'anim' : ''}`} role="img" aria-label={label}>

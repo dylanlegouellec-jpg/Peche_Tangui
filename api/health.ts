@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './_lib/http.js'
 import { db, ensureSchema, fail, guard } from './_lib/core.js'
 
 /** Diagnostic sans secret : la configuration est-elle complète ? */

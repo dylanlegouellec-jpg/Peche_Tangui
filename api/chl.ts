@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './_lib/http.js'
 
 /**
  * GET ?lat=..&lon=.. : dernière chlorophylle satellite (VIIRS, NOAA CoastWatch, gratuit) autour d'un point.

@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './_lib/http.js'
 
 const PHENOMENA: Record<string, string> = {
   '1': 'vent violent',

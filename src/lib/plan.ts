@@ -1,9 +1,11 @@
+import { fetchChlorophyll } from './chloro'
+import { fetchCmems, mergeCmems } from './cmems'
 import { findTides, loadForecast } from './forecast'
 import { buildHistory } from './insights'
-import { bestWindows, scoreSeries, type HistoryAdjust, type Window } from './scoring'
+import { bestWindows, dayKey, scoreSeries, type HistoryAdjust, type Window } from './scoring'
 import { liveTrips } from './store'
 import { nearestStation, predictTides } from './tides'
-import type { Mode, Spot, WindUnit } from './types'
+import type { HourPoint, HourScore, Mode, Spot, Trip, WindUnit } from './types'
 
 export interface SpotDay {
   spot: Spot
@@ -15,16 +17,32 @@ export interface SpotDay {
   partial: boolean
 }
 
-/** Score de chaque jour d'un spot, d'après les prévisions déjà en cache (ou téléchargées). */
-export async function spotDays(spot: Spot, mode: Mode, unit: WindUnit, history?: HistoryAdjust | null): Promise<Map<string, Window & { partial: boolean }> | null> {
-  const res = await loadForecast(spot)
+/** Scores heure par heure d'un spot, avec les mêmes données que l'écran du jour (Copernicus, satellite, marées, orientation, historique). */
+async function spotScores(spot: Spot, mode: Mode, unit: WindUnit, history?: HistoryAdjust | null): Promise<{ hours: HourPoint[]; series: HourScore[] } | null> {
+  const [res, cm, chl] = await Promise.all([loadForecast(spot), fetchCmems(spot.lat, spot.lon), fetchChlorophyll(spot.lat, spot.lon)])
   if (!res) return null
-  const f = res.forecast
+  const f = mergeCmems(res.forecast, cm)
   const st = nearestStation(spot.lat, spot.lon)
   const tides = st && st.distance < 120 ? predictTides(st.station, f.hours[0].ts - 43200, f.hours[f.hours.length - 1].ts + 43200) : findTides(f.hours)
-  const series = scoreSeries(f, tides, mode, 0, unit, { facing: spot.facing, history: history ?? undefined })
-  const withSea = new Set(f.hours.filter((h) => h.wave != null).map((h) => new Date(h.ts * 1000).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })))
-  return new Map(bestWindows(series).map((w) => [w.key, { ...w, partial: !withSea.has(w.key) }]))
+  return { hours: f.hours, series: scoreSeries(f, tides, mode, 0, unit, { facing: spot.facing, chl: chl ?? undefined, history: history ?? undefined }) }
+}
+
+/** Conditions et score au moment d'une sortie (null si hors des prévisions chargées). */
+export async function tripSnapshot(spot: Spot, mode: Mode, ms: number, spots: Spot[]): Promise<Trip['snapshot'] | null> {
+  const r = await spotScores(spot, mode, 'kmh', buildHistory(await liveTrips(), spots, mode))
+  const h = r?.hours.find((x) => Math.abs(x.ts - ms / 1000) <= 1800)
+  if (!r || !h) return null
+  return { airTemp: h.temp ?? null, wind: h.wind, wave: h.wave, seaTemp: h.seaTemp, pressure: h.pressure, score: r.series.find((s) => s.ts === h.ts)?.score ?? null }
+}
+
+/** Score de chaque jour d'un spot, d'après les prévisions déjà en cache (ou téléchargées). */
+export async function spotDays(spot: Spot, mode: Mode, unit: WindUnit, history?: HistoryAdjust | null): Promise<Map<string, Window & { partial: boolean }> | null> {
+  const r = await spotScores(spot, mode, unit, history)
+  if (!r) return null
+  const withSea = new Set(r.hours.filter((h) => h.wave != null).map((h) => dayKey(h.ts)))
+  // Les heures déjà passées ne comptent plus
+  const now = Date.now() / 1000
+  return new Map(bestWindows(r.series.filter((s) => s.ts >= now - 3600)).map((w) => [w.key, { ...w, partial: !withSea.has(w.key) }]))
 }
 
 /** Tous les spots classés pour un jour : le meilleur en premier. */
