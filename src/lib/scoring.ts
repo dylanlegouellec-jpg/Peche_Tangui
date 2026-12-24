@@ -65,6 +65,12 @@ export function scoreHour(i: number, forecast: Forecast, tides: Tide[], mode: Mo
   const h = hours[i]
   const factors: Factor[] = []
   const warnings: string[] = []
+  // Sécurité : dès que la sortie est déconseillée, de bons facteurs (marée, pression…) ne doivent pas la faire paraître favorable
+  let cap = 100
+  const danger = (max: number, text: string) => {
+    cap = Math.min(cap, max)
+    warnings.push(text)
+  }
   const add = (label: string, value: number, weight: number, note: string) =>
     factors.push({ label, value: clamp(value), weight, note })
 
@@ -81,11 +87,12 @@ export function scoreHour(i: number, forecast: Forecast, tides: Tide[], mode: Mo
   const hour = Number(new Date(h.ts * 1000).toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Paris' })) % 24
 
   if (mode === 'bord') {
+    if (windEff != null && windEff > 50) danger(40, 'Vent violent : sortie déconseillée.')
     if (windEff != null) add('Vent', ramp(windEff * (kind === 'mer' ? 1.15 : 1), 12, 45), 2, windNote)
     if (waveEff != null) {
       const v = waveEff < 0.4 ? 0.8 : waveEff <= 1.2 ? 1 : ramp(waveEff, 1.2, 3)
       add('Houle', v, 2, waveNote)
-      if (waveEff > 2.5) warnings.push('Mer forte : reste loin des rochers exposés.')
+      if (waveEff > 2.5) danger(40, 'Mer forte : reste loin des rochers exposés.')
     }
     if (flow != null) add('Marée', 0.4 + 0.6 * flow, 2, flow > 0.6 ? 'Eau en mouvement' : 'Proche de l’étale')
     add('Lumière', sun ? 1 : !h.isDay ? 0.6 : hour >= 11 && hour <= 15 ? 0.5 : 0.7, 1.5, sun === 'aube' ? 'Aube' : sun === 'crepuscule' ? 'Crépuscule' : h.isDay ? 'Plein jour' : 'Nuit')
@@ -96,14 +103,14 @@ export function scoreHour(i: number, forecast: Forecast, tides: Tide[], mode: Mo
   } else {
     if (waveEff != null) {
       add('Houle', ramp(waveEff, 0.3, 1.5), 2, waveNote)
-      if (waveEff > 1) warnings.push('Mer formée : sortie déconseillée.')
+      if (waveEff > 1) danger(40, 'Mer formée : sortie déconseillée.')
     }
     if (windEff != null) add('Vent', ramp(windEff * (kind === 'mer' ? 1.15 : 1), 10, 35), 2, windNote)
-    if (windEff != null && windEff > 30) warnings.push('Vent fort : mise à l’eau et retour difficiles.')
+    if (windEff != null && windEff > 30) danger(40, 'Vent fort : mise à l’eau et retour difficiles.')
     if (kind === 'terre' && windEff != null && windEff > 15) warnings.push('Vent de terre : risque de dérive vers le large, reste près de la côte ou de ton bateau.')
     if (h.current != null) {
       add('Courant (modèle)', ramp(h.current, 1, 4), 1, `${h.current.toFixed(1)} km/h${h.currentDir != null ? ` vers ${compass(h.currentDir)}` : ''} · modèle large, les courants de marée côtiers sont plus forts`)
-      if (h.current > 4) warnings.push('Courant marqué : plongée à étale seulement.')
+      if (h.current > 4) danger(40, 'Courant marqué : plongée à étale seulement.')
     }
     if (flow != null) add('Courant', 1 - flow, 2, flow < 0.3 ? 'Étale, idéal' : flow > 0.8 ? 'Courant fort' : 'Courant modéré')
     const p = past48(i, hours)
@@ -121,7 +128,7 @@ export function scoreHour(i: number, forecast: Forecast, tides: Tide[], mode: Mo
     add('Visibilité (estimée)', vis, 2.5, visNote)
     if (!h.isDay) {
       add('Lumière', 0, 1, 'Nuit')
-      warnings.push('Nuit : pas de plongée.')
+      danger(0, 'Nuit : pas de plongée.')
     } else add('Lumière', hour >= 10 && hour <= 16 ? 1 : 0.6, 1, hour >= 10 && hour <= 16 ? 'Soleil haut' : 'Lumière basse')
     if (h.seaTemp != null) add('Eau', ramp(h.seaTemp, 16, 11) * 0.7 + 0.3, 0.5, `${h.seaTemp.toFixed(1)} °C`)
   }
@@ -144,7 +151,7 @@ export function scoreHour(i: number, forecast: Forecast, tides: Tide[], mode: Mo
     score = Math.max(0, Math.min(100, score + adj.pts))
     factors.push({ label: 'Ton historique', value: clamp(0.5 + adj.pts / 20), weight: 0, note: `${adj.pts > 0 ? '+' : ''}${adj.pts} pts · ${adj.note}` })
   }
-  return { ts: h.ts, score, factors, warnings }
+  return { ts: h.ts, score: Math.min(score, cap), factors, warnings }
 }
 
 export function scoreSeries(forecast: Forecast, tides: Tide[], mode: Mode, fromTs: number, unit: WindUnit = 'kmh', ctx: ScoreContext = {}): HourScore[] {

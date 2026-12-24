@@ -74,22 +74,21 @@ export function predictTides(station: Station, fromTs: number, toTs: number): Ti
 }
 
 // ---- Coefficient de marée -------------------------------------------------
-// Définition officielle : demi-marnage à Brest rapporté à l'unité de hauteur U = 3,05 m, ×100 → coefficient = marnage / 6,10 m × 100.
-const U2 = 6.1
+// Définition officielle : hauteur à Brest de la seule partie semi-diurne de la marée (ondes d'environ 12 h), rapportée à l'unité de hauteur, ×100.
+// Prendre le marnage total mêlerait les ondes d'un jour et de 6 h : jusqu'à 5 points d'écart, en alternance d'une marée à l'autre.
+// Unité calée sur les coefficients publiés (174 marées de 2026-2027) : écart moyen inférieur à 1 point, 3 au plus. (L'unité officielle, 3,05 m, va avec les constantes du SHOM.)
+const UNIT = 3.08
 const BLOCK = 30 * 86400
 const brestHighs = new Map<number, { ts: number; coef: number }[]>()
+const BREST12: Station = { ...BREST, id: `${BREST.id}-12h`, msl: 0, c: BREST.c.filter(([name]) => name.endsWith('2')) }
 
 function highsOfBlock(block: number) {
   let list = brestHighs.get(block)
   if (!list) {
     const start = block * BLOCK
-    const ext = predictTides(BREST, start - 86400, start + BLOCK + 86400)
-    list = []
-    for (let i = 1; i < ext.length - 1; i++) {
-      if (ext[i].type !== 'haute' || ext[i].ts < start || ext[i].ts >= start + BLOCK) continue
-      const range = ext[i].height - (ext[i - 1].height + ext[i + 1].height) / 2
-      list.push({ ts: ext[i].ts, coef: Math.round((range / U2) * 100) })
-    }
+    list = predictTides(BREST12, start, start + BLOCK)
+      .filter((e) => e.type === 'haute' && e.ts >= start && e.ts < start + BLOCK)
+      .map((e) => ({ ts: e.ts, coef: Math.round((e.height / UNIT) * 100) }))
     brestHighs.set(block, list)
   }
   return list

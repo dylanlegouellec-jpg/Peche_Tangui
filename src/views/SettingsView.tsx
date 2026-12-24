@@ -72,7 +72,7 @@ const SOURCE_GROUPS: { title: string; items: Source[] }[] = [
     items: [
       { name: 'REFMAR / SHOM (constantes harmoniques)', use: 'Calcul des marées dans l’appli : heures et hauteurs de pleine et basse mer, courbe, force du courant, coefficient. Fonctionne hors ligne et pour n’importe quelle date.', note: 'Marée astronomique : la météo (dépression, vent) n’est pas prise en compte.' },
       { name: 'REFMAR / SHOM (marégraphes en direct)', use: 'Niveau d’eau réellement mesuré, comparé à la prédiction (écart dû à la météo).' },
-      { name: 'Coefficient de marée', use: 'Calculé d’après le marnage à Brest ; à 2-3 points près du chiffre officiel.' },
+      { name: 'Coefficient de marée', use: 'Calculé d’après la marée à Brest ; moins d’un point d’écart en moyenne avec le chiffre officiel (3 au plus).' },
     ],
   },
   {

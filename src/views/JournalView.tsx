@@ -9,7 +9,7 @@ import { openPhoto } from '../components/fx/Lightbox'
 import { useEditing } from '../lib/editing'
 import { SPECIES } from '../lib/species'
 import { StatsView } from './StatsView'
-import { catchLabel, qty, totalCatches, type CatchItem, type Mode, type Settings, type Spot, type Trip } from '../lib/types'
+import { catchLabel, qty, speciesKey, totalCatches, type CatchItem, type Mode, type Settings, type Spot, type Trip } from '../lib/types'
 
 const fmt = (ms: number) => new Date(ms).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
 
@@ -173,7 +173,7 @@ function TripForm({ spots, defaultMode, onDone }: { spots: Spot[]; defaultMode: 
     // Record : plus grande taille jamais notée pour cette espèce
     const kept: CatchItem[] = catches.filter((c) => c.species.trim()).map((c) => ({ species: c.species.trim(), count: qty(c) > 1 ? qty(c) : undefined, sizeCm: num(c.size), weightKg: num(c.weight) }))
     const previous = await liveTrips()
-    const record = kept.find((c) => c.sizeCm && previous.every((t) => t.catches.every((o) => o.species.trim().toLowerCase() !== c.species.trim().toLowerCase() || (o.sizeCm ?? 0) < c.sizeCm!)) && previous.some((t) => t.catches.some((o) => o.species.trim().toLowerCase() === c.species.trim().toLowerCase())))
+    const record = kept.find((c) => c.sizeCm && previous.every((t) => t.catches.every((o) => speciesKey(o.species) !== speciesKey(c.species) || (o.sizeCm ?? 0) < c.sizeCm!)) && previous.some((t) => t.catches.some((o) => speciesKey(o.species) === speciesKey(c.species))))
     try {
       // Enregistrée tout de suite ; les conditions du moment sont ajoutées ensuite (le réseau peut être lent au bord de l'eau)
       const uid = await addTrip({ date: ts, spot, mode, notes: notes.trim() || undefined, catches: kept, photos, private: hidden })

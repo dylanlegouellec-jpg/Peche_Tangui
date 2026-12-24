@@ -35,7 +35,7 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 
 Les marées et le coefficient sont calculés dans l'appli par prédiction harmonique (`src/lib/tides.ts`) à partir des constantes de jauges REFMAR
 (`src/data/tide-stations.json`, régénérable avec `scripts/extract-tide-stations.mjs`). Aucun abonnement ni appel réseau.
-Le coefficient suit la définition officielle (marnage à Brest / 6,10 m × 100). Vérifié : 21 mars 2015 → 121 / 120 (officiel : 119).
+Le coefficient suit la définition officielle (partie semi-diurne de la marée à Brest, rapportée à l'unité de hauteur). Vérifié sur 174 marées de 2026-2027 : moins de 1 point d'écart moyen, 3 au plus.
 Données : TICON-4 (CC BY 4.0) via Neaps tide-database (MIT).
 
 ## Clés d'API (variables d'environnement Vercel, jamais dans le code)

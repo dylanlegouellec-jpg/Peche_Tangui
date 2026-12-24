@@ -1,4 +1,4 @@
-import { qty, totalCatches, type Mode, type Trip } from './types'
+import { qty, speciesKey, totalCatches, type Mode, type Trip } from './types'
 
 export interface Filters {
   year: number | 'all'
@@ -56,14 +56,15 @@ export function computeStats(all: Trip[], f: Filters): Stats {
     sp.catches += n
     spots.set(t.spotUid, sp)
     for (const c of t.catches) {
-      const key = c.species.trim() || 'Inconnue'
-      const s = species.get(key) ?? { name: key, count: 0, weight: 0 }
+      const name = c.species.trim() || 'Inconnue'
+      const key = speciesKey(name)
+      const s = species.get(key) ?? { name: name[0].toUpperCase() + name.slice(1), count: 0, weight: 0 }
       s.count += qty(c)
       s.weight += c.weightKg ?? 0
       weight += c.weightKg ?? 0
       if (c.sizeCm && c.sizeCm > (s.maxSize ?? 0)) s.maxSize = c.sizeCm
       species.set(key, s)
-      if (c.sizeCm && c.sizeCm > (biggest?.size ?? 0)) biggest = { species: key, size: c.sizeCm, spot: t.spotName, date: t.date }
+      if (c.sizeCm && c.sizeCm > (biggest?.size ?? 0)) biggest = { species: s.name, size: c.sizeCm, spot: t.spotName, date: t.date }
     }
   }
 

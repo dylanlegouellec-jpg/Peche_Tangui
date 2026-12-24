@@ -121,6 +121,8 @@ export interface CatchItem {
   weightKg?: number
 }
 
+/** Clé de comparaison d'une espèce : « Bar », « bar » et « BAR  » sont la même. */
+export const speciesKey = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 /** Nombre de prises d'une ligne (1 par défaut). */
 export const qty = (c: { count?: number }) => Math.max(1, Math.round(c.count ?? 1))
 /** Nombre total de prises d'une sortie. */
