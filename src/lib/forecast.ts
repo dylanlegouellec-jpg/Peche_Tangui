@@ -10,7 +10,8 @@ async function getJson(url: string, timeoutMs = 12000, retries = 1): Promise<any
     return await r.json()
   } catch (e) {
     // Une connexion qui bloque arrive parfois sur mobile : un seul nouvel essai suffit le plus souvent.
-    if (retries > 0) return getJson(url, timeoutMs, retries - 1)
+    // 429 = quota gratuit atteint : insister ne ferait qu'aggraver.
+    if (retries > 0 && !(e instanceof Error && e.message === 'HTTP 429')) return getJson(url, timeoutMs, retries - 1)
     throw e
   }
 }

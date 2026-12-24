@@ -253,7 +253,7 @@ export function TodayView({ spots, spotId, setSpotId, mode, setMode, windUnit, f
       ))}
 
       {data === undefined && <p className="muted">Chargement des prévisions…</p>}
-      {data === null && <p className="card warn">Impossible de charger les prévisions et aucune donnée en cache. Reconnecte-toi une fois pour les télécharger.</p>}
+      {data === null && <p className="card warn">{navigator.onLine ? 'Le service météo ne répond pas pour le moment et aucune prévision n’est enregistrée pour ce spot. Réessaie un peu plus tard avec « Actualiser ».' : 'Pas de réseau et aucune prévision enregistrée pour ce spot. Ouvre l’appli une fois avec du réseau pour les télécharger.'}</p>}
       {/* Sans prévisions, les webcams restent utiles pour voir l'état de la mer */}
       {data === null && spot && <WebcamsCard lat={spot.lat} lon={spot.lon} mine={spot.cams} chosen={spot.windyCams} onChoose={(ids) => updateSpot(spot.id!, { windyCams: ids })} />}
 
