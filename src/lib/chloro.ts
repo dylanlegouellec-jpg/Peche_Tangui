@@ -7,6 +7,7 @@ export interface Chlorophyll {
 }
 
 const KEY = 'peche-chl'
+let failedAt = 0
 
 interface Stored {
   at: number
@@ -27,6 +28,7 @@ export async function fetchChlorophyll(lat: number, lon: number): Promise<Chloro
   const store = read()
   const hit = store[k]
   if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.data
+  if (Date.now() - failedAt < 10 * 60e3) return hit?.data ?? null // service en panne : on ne réessaie pas tout de suite
   try {
     const r = await fetch(`/api/chl?lat=${(Math.round(lat * 50) / 50).toFixed(2)}&lon=${(Math.round(lon * 50) / 50).toFixed(2)}`, { signal: AbortSignal.timeout(25000) })
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
@@ -39,6 +41,7 @@ export async function fetchChlorophyll(lat: number, lon: number): Promise<Chloro
     }
     return data
   } catch (e) {
+    failedAt = Date.now()
     console.warn('Chlorophylle indisponible :', e)
     return hit?.data ?? null
   }

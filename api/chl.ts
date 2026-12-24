@@ -13,7 +13,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const d = 0.06
   const q = `chlor_a[(last-9):1:(last)][(0.0)][(${(lat - d).toFixed(3)}):1:(${(lat + d).toFixed(3)})][(${(lon - d).toFixed(3)}):1:(${(lon + d).toFixed(3)})]`
   try {
-    const r = await fetch(`https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSchlaDaily.csv?${encodeURIComponent(q).replace(/%3A/g, ':').replace(/%2C/g, ',')}`, { signal: AbortSignal.timeout(20000) })
+    const r = await fetch(`https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSchlaDaily.csv?${encodeURIComponent(q).replace(/%3A/g, ':').replace(/%2C/g, ',')}`, { signal: AbortSignal.timeout(10000) })
     if (!r.ok) return void res.status(502).json({ error: 'Données satellite indisponibles' })
     const lines = (await r.text()).split('\n').slice(2).filter(Boolean)
     const byDay = new Map<string, number[]>()

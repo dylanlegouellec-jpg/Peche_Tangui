@@ -17,9 +17,12 @@ export interface SpotDay {
   partial: boolean
 }
 
+/** Attend une donnée facultative au plus `ms` : un service lent ou en panne ne doit pas bloquer le calcul. */
+const soon = <T,>(p: Promise<T | null>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))])
+
 /** Scores heure par heure d'un spot, avec les mêmes données que l'écran du jour (Copernicus, satellite, marées, orientation, historique). */
 async function spotScores(spot: Spot, mode: Mode, unit: WindUnit, history?: HistoryAdjust | null): Promise<{ hours: HourPoint[]; series: HourScore[] } | null> {
-  const [res, cm, chl] = await Promise.all([loadForecast(spot), fetchCmems(spot.lat, spot.lon), fetchChlorophyll(spot.lat, spot.lon)])
+  const [res, cm, chl] = await Promise.all([loadForecast(spot), soon(fetchCmems(spot.lat, spot.lon), 8000), soon(fetchChlorophyll(spot.lat, spot.lon), 3000)])
   if (!res) return null
   const f = mergeCmems(res.forecast, cm)
   const st = nearestStation(spot.lat, spot.lon)
