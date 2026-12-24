@@ -7,6 +7,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: '2026-12-25',
+    title: 'Ta direction sur la boussole',
+    items: [
+      'Bouton « Ma direction » : un repère orange montre où pointe ton téléphone, à côté du vent et de la houle',
+      'L’appli indique aussi si le vent est de face, dans le dos ou de côté',
+    ],
+  },
+  {
     date: '2026-12-24',
     title: 'Grand entretien : fiabilité et rapidité',
     items: [

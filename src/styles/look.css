@@ -102,7 +102,7 @@ canvas.backdrop { width: 100vw; height: 100vh; display: block; }
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 
 /* ============================== Boussole ============================== */
-.compass { display: flex; flex-direction: column; align-items: center; margin: 10px auto 4px; width: 150px; }
+.compass { display: flex; flex-direction: column; align-items: center; margin: 14px auto 4px; }
 .compass svg { width: 150px; height: 150px; overflow: visible; }
 .compass .c-ring { fill: color-mix(in srgb, var(--text) 4%, transparent); stroke: var(--line); stroke-width: 1.2; }
 .compass text { font-size: 8px; font-weight: 700; fill: var(--muted); text-anchor: middle; }
@@ -111,6 +111,13 @@ canvas.backdrop { width: 100vw; height: 100vh; display: block; }
 .compass .c-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .compass .c-arrow.wind path { stroke: var(--accent); stroke-width: 4; }
 .compass .c-arrow.wave path { stroke: var(--good); stroke-width: 3; opacity: .85; stroke-dasharray: 5 4; }
+.compass .c-me { transform-origin: 50px 50px; transform-box: view-box; transition: transform .15s linear; }
+.compass .c-me .cone { fill: var(--mid); opacity: .22; }
+.compass .c-me .tip { fill: var(--mid); stroke: var(--card); stroke-width: 1; stroke-linejoin: round; }
+.compass .c-info { color: var(--muted); text-align: center; max-width: 300px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.compass .c-info b { color: var(--mid); }
+.compass .mini { margin-top: 8px; }
+.compass .lm { color: var(--mid); }
 .compass .c-hub { fill: var(--text); }
 .compass .c-streaks line { stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; opacity: 0; }
 .compass.anim .c-streaks line { animation: streak var(--spd, 2s) linear infinite; }
